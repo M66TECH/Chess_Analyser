@@ -253,13 +253,35 @@ describe('AI Gateway & Circuit Breaker Architecture (Spécification v2)', () => 
     expect(result.content).toContain('"headline":"Bon coup !"');
   });
 
-  it('Scénario 11 : Registre configuré selon la priorité Groq → OpenRouter → TokenHarbor', () => {
+  it('Scénario 11 : Registre configuré selon la cascade gratuits → coût minime (Groq → Cerebras → Google → Mistral → OpenRouter → Zhipu → SambaNova → DeepSeek → Z.ai → TokenHarbor)', () => {
     const ordered = [...PROVIDERS_REGISTRY].sort((a, b) => a.defaultPriority - b.defaultPriority);
-    expect(ordered.map(p => p.id)).toEqual(['groq', 'openrouter', 'tokenharbor']);
+    expect(ordered.map(p => p.id)).toEqual([
+      'groq',
+      'cerebras',
+      'google',
+      'mistral',
+      'openrouter',
+      'zhipu',
+      'sambanova',
+      'deepseek',
+      'zai',
+      'tokenharbor',
+    ]);
 
-    const groqModels = ordered[0].defaultModels.map(m => (typeof m === 'string' ? m : m.id));
-    expect(groqModels[0]).toBe('openai/gpt-oss-120b');
-    expect(groqModels).toContain('openai/gpt-oss-20b');
+    const byId = Object.fromEntries(ordered.map(p => [p.id, p]));
+    const getModelIds = (id: string) =>
+      byId[id].defaultModels.map(m => (typeof m === 'string' ? m : m.id));
+
+    expect(getModelIds('groq')[0]).toBe('openai/gpt-oss-120b');
+    expect(getModelIds('groq')).toContain('openai/gpt-oss-20b');
+    expect(getModelIds('cerebras')).toContain('qwen-3.8-27b');
+    expect(getModelIds('google')).toContain('gemini-3.5-flash-lite');
+    expect(getModelIds('mistral')).toContain('mistral-medium-3-5-128b');
+    expect(getModelIds('openrouter')).toContain('deepseek/deepseek-chat:free');
+    expect(getModelIds('zhipu')).toContain('glm-4.7-flash');
+    expect(getModelIds('sambanova')).toContain('deepseek-v3-2-preview');
+    expect(getModelIds('deepseek')).toContain('deepseek-flash');
+    expect(getModelIds('zai')).toContain('glm-5.3-flash');
   });
 
   it('Scénario 12 : Transmet extraBody (ex: reasoning_effort) et bascule sur le modèle suivant si JSON tronqué', async () => {
